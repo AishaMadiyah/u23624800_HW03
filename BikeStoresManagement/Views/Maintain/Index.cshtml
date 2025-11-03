@@ -1,0 +1,510 @@
+﻿@using PagedList
+@using PagedList.Mvc
+@{
+    ViewBag.Title = "Maintain - BikeStores Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <h2 class="mb-4">Maintain Records</h2>
+
+    <div class="row">
+        
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-badge"></i> Staff List</h5>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    @if (ViewBag.Staffs != null && ((IPagedList<BikeStoresManagement.Models.staff>)ViewBag.Staffs).Count > 0)
+                    {
+                        foreach (var staff in (IPagedList<BikeStoresManagement.Models.staff>)ViewBag.Staffs)
+                        {
+                            var staffItem = staff as BikeStoresManagement.Models.staff;
+                            <div class="mb-3 p-3 border rounded">
+                                <p class="mb-1"><strong>@staffItem.first_name @staffItem.last_name</strong></p>
+                                <p class="mb-1 text-muted small">Staff ID: @staffItem.staff_id</p>
+                                <p class="mb-1 small">Email: @staffItem.email</p>
+                                <p class="mb-1 small">Phone: @staffItem.phone</p>
+                                <p class="mb-1 small">Store: @(staffItem.store != null ? staffItem.store.store_name : "N/A")</p>
+                                <p class="mb-1 small">Active: @(staffItem.active == 1 ? "Yes" : "No")</p>
+
+                                @if (staffItem.orders != null && staffItem.orders.Any())
+                                {
+                                    <div class="mt-2">
+                                        <strong class="small">Sales Orders:</strong>
+                                        <ul class="small mb-0 ps-3">
+                                            @foreach (var order in staffItem.orders.Take(3))
+                                            {
+                                                <li>
+                                                    Order #@order.order_id - @order.order_date.ToString("MMM dd, yyyy") -
+                                                    Status: @(order.order_status == 1 ? "Pending" :
+                                                              order.order_status == 2 ? "Processing" :
+                                                              order.order_status == 3 ? "Cancelled" :
+                                                              order.order_status == 4 ? "Completed" : "Unknown")
+                                                </li>
+                                            }
+                                            @if (staffItem.orders.Count() > 3)
+                                            {
+                                                <li class="text-muted">...and @(staffItem.orders.Count() - 3) more orders</li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="small text-muted mt-2">No sales orders yet</p>
+                                }
+
+                                <div class="btn-group btn-group-sm mt-2" role="group">
+                                    <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editStaffModal"
+                                            onclick="populateStaffModal(@staffItem.staff_id, '@staffItem.first_name', '@staffItem.last_name', '@staffItem.email', '@staffItem.phone', @staffItem.store_id, @staffItem.active, @(staffItem.manager_id?.ToString() ?? "null"))">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+                                    <button type="button" class="btn btn-delete" data-bs-toggle="modal" data-bs-target="#deleteStaffModal"
+                                            onclick="setDeleteStaff(@staffItem.staff_id, '@staffItem.first_name @staffItem.last_name')">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        }
+
+                        
+                        <div class="mt-3">
+                            @Html.PagedListPager((IPagedList)ViewBag.Staffs, page => Url.Action("Index", new { staffPage = page, customerPage = Request.QueryString["customerPage"], productPage = Request.QueryString["productPage"] }))
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No staff members found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> Customer List</h5>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    @if (ViewBag.Customers != null && ((IPagedList<BikeStoresManagement.Models.customer>)ViewBag.Customers).Count > 0)
+                    {
+                        foreach (var customer in (IPagedList<BikeStoresManagement.Models.customer>)ViewBag.Customers)
+                        {
+                            var customerItem = customer as BikeStoresManagement.Models.customer;
+                            <div class="mb-3 p-3 border rounded">
+                                <p class="mb-1"><strong>@customerItem.first_name @customerItem.last_name</strong></p>
+                                <p class="mb-1 text-muted small">Customer ID: @customerItem.customer_id</p>
+                                <p class="mb-1 small">Email: @customerItem.email</p>
+                                <p class="mb-1 small">Phone: @customerItem.phone</p>
+                                <p class="mb-1 small">City: @customerItem.city, @customerItem.state</p>
+
+                                @if (customerItem.orders != null && customerItem.orders.Any())
+                                {
+                                    <div class="mt-2">
+                                        <strong class="small">Purchase History:</strong>
+                                        <ul class="small mb-0 ps-3">
+                                            @foreach (var order in customerItem.orders.Take(3))
+                                            {
+                                                var totalItems = order.order_items != null ? order.order_items.Count() : 0;
+                                                <li>Order #@order.order_id - @order.order_date.ToString("MMM dd, yyyy") - @totalItems item(s)</li>
+                                            }
+                                            @if (customerItem.orders.Count() > 3)
+                                            {
+                                                <li class="text-muted">...and @(customerItem.orders.Count() - 3) more orders</li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="small text-muted mt-2">No purchase history yet</p>
+                                }
+
+                                <div class="btn-group btn-group-sm mt-2" role="group">
+                                    <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editCustomerModal"
+                                            onclick="populateCustomerModal(@customerItem.customer_id, '@customerItem.first_name', '@customerItem.last_name', '@customerItem.email', '@customerItem.phone', '@customerItem.street', '@customerItem.city', '@customerItem.state', '@customerItem.zip_code')">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+                                    <button type="button" class="btn btn-delete" data-bs-toggle="modal" data-bs-target="#deleteCustomerModal"
+                                            onclick="setDeleteCustomer(@customerItem.customer_id, '@customerItem.first_name @customerItem.last_name')">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        }
+
+                        
+                        <div class="mt-3">
+                            @Html.PagedListPager((IPagedList)ViewBag.Customers, page => Url.Action("Index", new { staffPage = Request.QueryString["staffPage"], customerPage = page, productPage = Request.QueryString["productPage"] }))
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No customers found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-bicycle"></i> Product List</h5>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    @if (ViewBag.Products != null && ((IPagedList<BikeStoresManagement.Models.product>)ViewBag.Products).Count > 0)
+                    {
+                        foreach (var product in (IPagedList<BikeStoresManagement.Models.product>)ViewBag.Products)
+                        {
+                            var productItem = product as BikeStoresManagement.Models.product;
+                            <div class="mb-3 p-3 border rounded">
+                                <p class="mb-1"><strong>@productItem.product_name</strong></p>
+                                <p class="mb-1 text-muted small">Product ID: @productItem.product_id</p>
+                                <p class="mb-1 small">Brand: @(productItem.brand != null ? productItem.brand.brand_name : "N/A")</p>
+                                <p class="mb-1 small">Category: @(productItem.category != null ? productItem.category.category_name : "N/A")</p>
+                                <p class="mb-1 small">Year: @productItem.model_year</p>
+                                <p class="mb-1"><strong class="text-success">$@productItem.list_price</strong></p>
+
+                                @if (productItem.order_items != null && productItem.order_items.Any())
+                                {
+                                    var totalQuantitySold = productItem.order_items.Sum(oi => oi.quantity);
+                                    var totalOrders = productItem.order_items.Count();
+                                    <div class="mt-2">
+                                        <p class="small mb-1"><strong>Sales Info:</strong></p>
+                                        <p class="small mb-0">Total Sold: @totalQuantitySold units</p>
+                                        <p class="small mb-0">Total Orders: @totalOrders</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="small text-muted mt-2">No sales yet</p>
+                                }
+
+                                <div class="btn-group btn-group-sm mt-2" role="group">
+                                    <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editProductModal"
+                                            onclick="populateProductModal(@productItem.product_id, '@productItem.product_name', @productItem.brand_id, @productItem.category_id, @productItem.model_year, @productItem.list_price)">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+                                    <button type="button" class="btn btn-delete" data-bs-toggle="modal" data-bs-target="#deleteProductModal"
+                                            onclick="setDeleteProduct(@productItem.product_id, '@productItem.product_name')">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        }
+
+                        
+                        <div class="mt-3">
+                            @Html.PagedListPager((IPagedList)ViewBag.Products, page => Url.Action("Index", new { staffPage = Request.QueryString["staffPage"], customerPage = Request.QueryString["customerPage"], productPage = page }))
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No products found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="editStaffModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #17a2b8; color: white;">
+                <h5 class="modal-title">Edit Staff</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("EditStaff", "Maintain", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="edit_staff_id" name="staff_id" />
+                    <div class="mb-3">
+                        <label class="form-label">First Name</label>
+                        <input type="text" id="edit_staff_first_name" name="first_name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" id="edit_staff_last_name" name="last_name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="edit_staff_email" name="email" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" id="edit_staff_phone" name="phone" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Store</label>
+                        <select id="edit_staff_store" name="store_id" class="form-select" required>
+                            @foreach (var store in ViewBag.Stores)
+                            {
+                                <option value="@store.store_id">@store.store_name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Active</label>
+                        <select id="edit_staff_active" name="active" class="form-select">
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Manager ID (optional)</label>
+                        <input type="number" id="edit_staff_manager" name="manager_id" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-update">Update</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="deleteStaffModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Delete Staff</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("DeleteStaff", "Maintain", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="delete_staff_id" name="staff_id" />
+                    <p>Are you sure you want to delete <strong id="delete_staff_name"></strong>?</p>
+                    <p class="text-danger">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-delete">Delete</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="editCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #17a2b8; color: white;">
+                <h5 class="modal-title">Edit Customer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("EditCustomer", "Maintain", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="edit_customer_id" name="customer_id" />
+                    <div class="mb-3">
+                        <label class="form-label">First Name</label>
+                        <input type="text" id="edit_customer_first_name" name="first_name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" id="edit_customer_last_name" name="last_name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="edit_customer_email" name="email" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" id="edit_customer_phone" name="phone" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Street</label>
+                        <input type="text" id="edit_customer_street" name="street" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">City</label>
+                        <input type="text" id="edit_customer_city" name="city" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">State</label>
+                        <input type="text" id="edit_customer_state" name="state" class="form-control" maxlength="2" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Zip Code</label>
+                        <input type="text" id="edit_customer_zip" name="zip_code" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-update">Update</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="deleteCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Delete Customer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("DeleteCustomer", "Maintain", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="delete_customer_id" name="customer_id" />
+                    <p>Are you sure you want to delete <strong id="delete_customer_name"></strong>?</p>
+                    <p class="text-danger">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-delete">Delete</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="editProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #17a2b8; color: white;">
+                <h5 class="modal-title">Edit Product</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("EditProduct", "Maintain", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="edit_product_id" name="product_id" />
+                    <div class="mb-3">
+                        <label class="form-label">Product Name</label>
+                        <input type="text" id="edit_product_name" name="product_name" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Brand</label>
+                        <select id="edit_product_brand" name="brand_id" class="form-select" required>
+                            @foreach (var brand in ViewBag.Brands)
+                            {
+                                <option value="@brand.brand_id">@brand.brand_name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <select id="edit_product_category" name="category_id" class="form-select" required>
+                            @foreach (var category in ViewBag.Categories)
+                            {
+                                <option value="@category.category_id">@category.category_name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Model Year</label>
+                        <input type="number" id="edit_product_year" name="model_year" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">List Price</label>
+                        <input type="number" step="0.01" id="edit_product_price" name="list_price" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-update">Update</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="deleteProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Delete Product</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("DeleteProduct", "Maintain", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="delete_product_id" name="product_id" />
+                    <p>Are you sure you want to delete <strong id="delete_product_name"></strong>?</p>
+                    <p class="text-danger">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-delete">Delete</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link href="~/Content/PagedList.css" rel="stylesheet" type="text/css" />
+    <script>
+        
+        function populateStaffModal(id, firstName, lastName, email, phone, storeId, active, managerId) {
+            document.getElementById('edit_staff_id').value = id;
+            document.getElementById('edit_staff_first_name').value = firstName;
+            document.getElementById('edit_staff_last_name').value = lastName;
+            document.getElementById('edit_staff_email').value = email;
+            document.getElementById('edit_staff_phone').value = phone;
+            document.getElementById('edit_staff_store').value = storeId;
+            document.getElementById('edit_staff_active').value = active;
+            document.getElementById('edit_staff_manager').value = managerId || '';
+        }
+
+        function setDeleteStaff(id, name) {
+            document.getElementById('delete_staff_id').value = id;
+            document.getElementById('delete_staff_name').textContent = name;
+        }
+
+        
+        function populateCustomerModal(id, firstName, lastName, email, phone, street, city, state, zip) {
+            document.getElementById('edit_customer_id').value = id;
+            document.getElementById('edit_customer_first_name').value = firstName;
+            document.getElementById('edit_customer_last_name').value = lastName;
+            document.getElementById('edit_customer_email').value = email;
+            document.getElementById('edit_customer_phone').value = phone;
+            document.getElementById('edit_customer_street').value = street;
+            document.getElementById('edit_customer_city').value = city;
+            document.getElementById('edit_customer_state').value = state;
+            document.getElementById('edit_customer_zip').value = zip;
+        }
+
+        function setDeleteCustomer(id, name) {
+            document.getElementById('delete_customer_id').value = id;
+            document.getElementById('delete_customer_name').textContent = name;
+        }
+
+        
+        function populateProductModal(id, name, brandId, categoryId, year, price) {
+            document.getElementById('edit_product_id').value = id;
+            document.getElementById('edit_product_name').value = name;
+            document.getElementById('edit_product_brand').value = brandId;
+            document.getElementById('edit_product_category').value = categoryId;
+            document.getElementById('edit_product_year').value = year;
+            document.getElementById('edit_product_price').value = price;
+        }
+
+        function setDeleteProduct(id, name) {
+            document.getElementById('delete_product_id').value = id;
+            document.getElementById('delete_product_name').textContent = name;
+        }
+    </script>
+}

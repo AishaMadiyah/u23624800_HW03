@@ -1,0 +1,116 @@
+﻿/* Set padding to keep content from hitting the edges */
+.body-content {
+    margin-top: 15px;
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+/* Override the default bootstrap behavior where horizontal description lists 
+   will truncate terms that are too long to fit in the left column 
+*/
+.dl-horizontal dt {
+    white-space: normal;
+}
+
+/* Set width on the form input elements since they're 100% wide by default */
+input,
+select,
+textarea {
+    max-width: 280px;
+}
+
+
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+.navbar-dark .navbar-nav .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    transition: color 0.3s ease;
+}
+
+    .navbar-dark .navbar-nav .nav-link:hover {
+        color: #ffffff;
+    }
+
+    .navbar-dark .navbar-nav .nav-link.active {
+        color: #ffffff;
+        font-weight: bold;
+    }
+
+
+.body-content {
+    padding-top: 30px;
+    padding-bottom: 30px;
+}
+
+
+footer {
+    text-align: center;
+    padding: 20px 0;
+    color: #777;
+}
+
+.btn-edit {
+    background-color: teal;
+    border-color: #17a2b8;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.btn-edit:hover {
+    background-color: #138496;
+    border-color: #117a8b;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(23, 162, 184, 0.3);
+}
+
+
+.btn-delete {
+    background-color: #c82333;
+    border-color: #bd2130;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+    .btn-delete:hover {
+        background-color: #a71d2a;
+        border-color: #9c1c28;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(200, 35, 51, 0.4);
+    }
+
+
+.btn-cancel {
+    background-color: #e0e0e0;
+    border-color: #d0d0d0;
+    color: #495057;
+    transition: all 0.3s ease;
+}
+
+    .btn-cancel:hover {
+        background-color: #d4d4d4;
+        border-color: #c0c0c0;
+        color: #343a40;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+
+.btn-update {
+    background-color: green;
+    border-color: #6f42c1;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+    .btn-update:hover {
+        background-color: #5a32a3;
+        border-color: #533098;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(111, 66, 193, 0.4);
+    }
